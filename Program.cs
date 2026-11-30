@@ -2,10 +2,15 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using static CET2007_assignment.TeachingSession;
+
+using System.IO;
+using System.Text.Json;
+using Microsoft.SqlServer.Server;
 
 namespace CET2007_assignment
 {
@@ -13,58 +18,110 @@ namespace CET2007_assignment
     {
         static void Main(string[] args)
         {
-            
+            //create the rooms file if it doesnt exist
+            string filePath = "rooms.json";
+            if (!File.Exists(filePath))  
+            {
+                File.WriteAllText(filePath, "[]");
+            }
+
+            //small test case
+            Room room1 = new Room("small computer room", 12, new string[] {"PC's","ipad","mouse"}, "ComputerLab", 0001);
+
+            RoomFileHandling RFH = new RoomFileHandling();
+            RFH.AddRoom(room1);
+            RFH.ReadRooms();
         }
     }
 
     //class created for instancing rooms that are available (or not available depending)
-    public class Room : IRoomFileStorage
+    public class Room
     {
-        private string roomDetails { get; set; }
-        private int capacity { get; set; }
-        private string[] equipment { get; set; }
-        private string roomType { get; set; }
+        public string roomDetails { get; set; }
+        public int capacity { get; set; }
+        public string[] equipment { get; set; }
+        public string roomType { get; set; }
+        public int roomID { get; set; }
 
-        public string roomsFile = "rooms.json";
+        
 
-        public Room(string roomDetails, int capacity, string[] equipment, string roomType)
+        public Room(string roomDetails, int capacity, string[] equipment, string roomType, int roomID)
         {
             this.roomDetails = roomDetails;
             this.capacity = capacity;
             this.equipment = equipment;
             this.roomType = roomType;
+            this.roomID = roomID;
         }
+
+        
+    }
+
+    public class RoomFileHandling : IRoomFileStorage
+        {
+        public static string roomsFile = "rooms.json";
+
+        public RoomFileHandling() { }
 
         public List<Room> ReadRooms()
         {
             //read the rooms from the file and return a list of rooms
-            return null;
+            string jsonRooms = File.ReadAllText(roomsFile);
+            List<Room> rooms = JsonSerializer.Deserialize<List<Room>>(jsonRooms);
+
+            //display the list of rooms
+            
+            Console.WriteLine("Deserialized list of rooms: ");
+            foreach (Room room in rooms)
+            {
+                Console.WriteLine(room.roomID + ' ' + room.roomDetails + ' ' + room.capacity + ' ' + room.equipment + ' ' + room.roomType);
+            }
+            
+
+            return rooms;
         }
 
         public void SaveRooms(List<Room> rooms)
         {
-            //save each room from the list into the file
+            //serialise data, saving each room from the list into the file
+
+            string jsonToSave = JsonSerializer.Serialize(rooms, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText("rooms.json", jsonToSave);
         }
 
         public Room FindRoomById(int id)
         {
-            //search the file for the room with a matching id (or name, so maybe change slightly)
+            //search the file for the room with a matching id
+            List<Room> rooms = ReadRooms();
+            foreach (Room room in rooms)
+            {
+                if (room.roomID == id)
+                {
+                    Console.WriteLine(room.roomID + ' ' + room.roomDetails + ' ' + room.capacity + ' ' + room.equipment + ' ' + room.roomType);
+                    return room;
+                }
+            }
+
             return null;
         }
 
         public void AddRoom(Room room)
         {
             //add a new room instance to the file
-        }
 
+            List<Room> rooms = ReadRooms();
+            rooms.Add(room);
+            string jsonToSave = JsonSerializer.Serialize(rooms, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText("rooms.json", jsonToSave);
+        }
     }
 
     //class created for instancing staff members
     public class Staff
     {
-        private int staffID { get; set; }
-        private string name { get; set; }
-        private string department { get; set; }
+        public int staffID { get; set; }
+        public string name { get; set; }
+        public string department { get; set; }
 
         public Staff(int staffID, string name, string department)
         {
@@ -78,11 +135,11 @@ namespace CET2007_assignment
     //class created for instancing bookings of the rooms by a staff member at a set time
     public class Booking
     {
-        private Room room { get; set; }
-        private Staff staffMember { get; set; }
-        private DateTime date { get; set; }
-        private DateTime startTime { get; set; }
-        private DateTime endTime { get; set; }
+        public Room room { get; set; }
+        public Staff staffMember { get; set; }
+        public DateTime date { get; set; }
+        public DateTime startTime { get; set; }
+        public DateTime endTime { get; set; }
 
 
         public Booking(Room room, Staff staffMember, DateTime date, DateTime startTime, DateTime endTime)
@@ -98,9 +155,9 @@ namespace CET2007_assignment
     //class created for adding a teacher to a teaching session
     public class TeachingSession
     {
-        private string module { get; set; }
-        private int studentCount { get; set; }
-        private string[] equipmentRequired { get; set; }
+        public string module { get; set; }
+        public int studentCount { get; set; }
+        public string[] equipmentRequired { get; set; }
 
         public TeachingSession(string module, int studentCount, string[] equipmentRequired)
         {
