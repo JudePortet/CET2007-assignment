@@ -19,18 +19,27 @@ namespace CET2007_assignment
         static void Main(string[] args)
         {
             //create the rooms file if it doesnt exist
+            /*
             string filePath = "rooms.json";
             if (!File.Exists(filePath))  
             {
                 File.WriteAllText(filePath, "[]");
             }
+            */
 
             //small test case
             Room room1 = new Room("small computer room", 12, new string[] {"PC's","ipad","mouse"}, "ComputerLab", 0001);
-
-            RoomFileHandling RFH = new RoomFileHandling();
-            RFH.AddRoom(room1);
-            RFH.ReadRooms();
+            try
+            {
+                RoomFileHandling RFH = new RoomFileHandling();
+                RFH.AddRoom(room1);
+                RFH.ReadRooms();
+            }
+            catch (FileNotFoundException)
+            {
+                Logger.Write($"FileNotFound exception on '{RoomFileHandling.roomsFile}' encountered.");
+            }
+            
         }
     }
 
@@ -176,6 +185,16 @@ namespace CET2007_assignment
             Room FindRoomById(int id);
 
             void AddRoom(Room room);
+        }
+
+        public static class Logger
+        {
+            private static string logFile = "logs.txt";
+
+            public static void Write(string message)
+            {
+                File.AppendAllText(logFile, DateTime.Now + " : " + message + "\n");
+            }
         }
     }
 }
