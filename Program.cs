@@ -49,6 +49,50 @@ namespace CET2007_assignment
                 Logger.Write($"An error occurred: {ex.Message}");
 
             }
+
+            //user interface design, making the program usable
+
+            Console.Write("[1] to make a booking\n[2] to add new room\n[3] to add new staff\n[4] to cancel a booking\n[5] to exit program\nEnter choice here:");
+            string sUserChoice = Console.ReadLine();
+            int iUserChoice = 0;
+
+            while (iUserChoice == 0 || iUserChoice > 5 || iUserChoice < 0)
+            {
+                try
+                {
+                    iUserChoice = Convert.ToInt32(sUserChoice);
+                }
+                catch (FormatException ex)
+                {
+                    Logger.Write($"An error occurred: {ex.Message}");
+                    Console.WriteLine("Invalid input. Please enter a number between 1 and 5.");
+                    sUserChoice = Console.ReadLine();
+                }
+            }
+
+            //switch case to branch to correct method
+            switch (iUserChoice)
+            {
+                case 1:
+                    //make a booking
+                    break;
+                case 2:
+                    //add new room to rooms file
+                    break;
+                case 3:
+                    //add new staff to staff file
+                    break;
+                case 4:
+                    //remove booking from bookings file
+                    break;
+                case 5:
+                    Environment.Exit(0); //terminate program
+                    break;
+                default:
+                    Logger.Write($"An error occurred: Invalid input '{iUserChoice}' entered into system.");
+                    break;
+            }
+
         }
 
         //class created for instancing rooms that are available (or not available depending)
@@ -67,6 +111,37 @@ namespace CET2007_assignment
                 this.equipment = equipment;
                 this.roomType = roomType;
                 this.roomID = roomID;
+            }
+
+            public void userInputAttributes()
+            {
+                Console.Write("Enter room details: ");
+                this.roomDetails = Console.ReadLine();
+
+                this.capacity = 0;
+                Console.Write("Enter room capacity: ");
+                while (this.capacity == 0)
+                {
+                    try
+                    {
+                        this.capacity = Convert.ToInt32(Console.ReadLine());
+                    }
+                    catch (FormatException)
+                    {
+                        Console.WriteLine("Invalid input. Please enter a valid integer for room capacity.");
+                    }
+                }
+                
+
+                Console.WriteLine("Enter room equipment (comma separated): "); //vs code automatically made this method of split
+                string equipmentInput = Console.ReadLine();
+                this.equipment = equipmentInput.Split(',');
+
+                Console.WriteLine("Enter room type: ");
+                this.roomType = Console.ReadLine();
+
+                Console.WriteLine("Enter room ID: ");
+                this.roomID = Convert.ToInt32(Console.ReadLine());
             }
 
         }
