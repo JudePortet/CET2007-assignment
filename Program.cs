@@ -32,6 +32,7 @@ namespace CET2007_assignment
 
 
             //small test case
+            /*
             Room room1 = new Room("small computer room", 12, new string[] { "PC's", "ipad", "mouse" }, "ComputerLab", 0001);
             try
             {
@@ -49,8 +50,12 @@ namespace CET2007_assignment
                 Logger.Write($"An error occurred: {ex.Message}");
 
             }
+            */
 
-            //user interface design, making the program usable
+            Factory factory = new Factory();
+
+
+            //user interface code, making the program usable
 
             Console.Write("[1] to make a booking\n[2] to add new room\n[3] to add new staff\n[4] to cancel a booking\n[5] to exit program\nEnter choice here:");
             string sUserChoice = Console.ReadLine();
@@ -77,7 +82,15 @@ namespace CET2007_assignment
                     //make a booking
                     break;
                 case 2:
-                    //add new room to rooms file
+                    //add new room to rooms file   
+                    UserInput inputValues = new UserInput();
+                    List<object> roomAttributes = inputValues.userInputRoomAttributes();
+                    string roomDetails = roomAttributes[0].ToString();  //these will not return errors, since errors handled previous
+                    int capacity = Convert.ToInt32(roomAttributes[1]);
+                    string[] equipment = (string[])roomAttributes[2];
+                    string roomType = roomAttributes[3].ToString();
+                    int roomID = Convert.ToInt32(roomAttributes[4]);
+                    factory.CreateRoom(roomDetails, capacity, equipment, roomType, roomID);
                     break;
                 case 3:
                     //add new staff to staff file
@@ -95,8 +108,8 @@ namespace CET2007_assignment
 
         }
 
-        //class created for instancing rooms that are available (or not available depending)
-        public class Room
+        //class created for instancing rooms
+        public class Room //: IFileStorage 
         {
             public string roomDetails { get; set; }
             public int capacity { get; set; }
@@ -113,36 +126,7 @@ namespace CET2007_assignment
                 this.roomID = roomID;
             }
 
-            public void userInputAttributes()
-            {
-                Console.Write("Enter room details: ");
-                this.roomDetails = Console.ReadLine();
-
-                this.capacity = 0;
-                Console.Write("Enter room capacity: ");
-                while (this.capacity == 0)
-                {
-                    try
-                    {
-                        this.capacity = Convert.ToInt32(Console.ReadLine());
-                    }
-                    catch (FormatException)
-                    {
-                        Console.WriteLine("Invalid input. Please enter a valid integer for room capacity.");
-                    }
-                }
-                
-
-                Console.WriteLine("Enter room equipment (comma separated): "); //vs code automatically made this method of split
-                string equipmentInput = Console.ReadLine();
-                this.equipment = equipmentInput.Split(',');
-
-                Console.WriteLine("Enter room type: ");
-                this.roomType = Console.ReadLine();
-
-                Console.WriteLine("Enter room ID: ");
-                this.roomID = Convert.ToInt32(Console.ReadLine());
-            }
+            
 
         }
 
@@ -159,7 +143,6 @@ namespace CET2007_assignment
                 List<Room> rooms = JsonSerializer.Deserialize<List<Room>>(jsonRooms);
 
                 //display the list of rooms
-
                 Console.WriteLine("Deserialized list of rooms: ");
                 foreach (Room room in rooms)
                 {
@@ -277,7 +260,7 @@ namespace CET2007_assignment
             {
                 //perform insertion sort by staffID on staff list when adding one new item 
                 List<Staff> staffList = ReadStaff();
-                staffList.Add(staffToAdd); //to prevent index out of range error, found issue when debugging
+                staffList.Add(staffToAdd); //add item first to prevent index out of range error, found issue when debugging
                 int pointer = staffList.Count();
                 for (int i = pointer - 1; i > 0; i--)
                 {
@@ -363,6 +346,13 @@ namespace CET2007_assignment
             //void FindBookingById(int id);
             //void AddBooking(Booking booking);
         }
+        
+
+        public interface IFileStorage
+        {
+            List<T> ReadFromFile();
+            void SaveToFile(List<T> listToSave);
+        }
         */
 
         public static class Logger
@@ -372,6 +362,76 @@ namespace CET2007_assignment
             public static void Write(string message)
             {
                 File.AppendAllText(logFile, DateTime.Now + " : " + message + "\n");
+            }
+        }
+
+
+        //object factory for creating instances of the classes e.g. Room, Staff, Booking, TeachingSession
+        public class Factory
+        {
+            public Room CreateRoom(string details, int capacity, string[] equipment, string type, int id)
+            {
+                return new Room(details, capacity, equipment, type, id);
+            }
+
+            public Staff CreateStaff(int staffID, string name, string department)
+            {
+                return new Staff(staffID, name, department);
+            }
+
+            public Booking CreateBooking(Room room, Staff staff, DateTime date, DateTime start, DateTime end)
+            {
+                return new Booking(room, staff, date, start, end);
+            }
+        }
+
+
+        public class UserInput
+        {
+            //allows users to input 
+            
+            public List<object> userInputRoomAttributes()
+            {
+                Console.Write("Enter room details: ");
+                string roomDetails = Console.ReadLine();
+
+                int capacity = 0;
+                Console.Write("Enter room capacity: ");
+                while (capacity == 0)
+                {
+                    try
+                    {
+                        capacity = Convert.ToInt32(Console.ReadLine());
+                    }
+                    catch (FormatException)
+                    {
+                        Console.WriteLine("Invalid input. Please enter a valid integer for room capacity.");
+                    }
+                }
+
+                Console.Write("Enter room equipment (comma separated): "); //vs code automatically made this csv split
+                string equipmentInput = Console.ReadLine();
+                string[] equipment = equipmentInput.Split(',');
+
+                Console.Write("Enter room type: ");
+                string roomType = Console.ReadLine();
+
+                int roomID = 0;
+                Console.Write("Enter room ID: ");
+                while (roomID == 0)
+                {
+                    try
+                    {
+                        roomID = Convert.ToInt32(Console.ReadLine());
+                    }
+                    catch (FormatException)
+                    {
+                        Console.WriteLine("Invalid input. Please enter a valid integer for room capacity.");
+                    }
+                }
+
+                return new List<object> { roomDetails, capacity, equipment, roomType, roomID };
+
             }
         }
 
