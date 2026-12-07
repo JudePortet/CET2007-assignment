@@ -54,6 +54,8 @@ namespace CET2007_assignment
 
             Factory factory = new Factory();
 
+            RoomFileHandling RFH = new RoomFileHandling(); //creating RFH before is easier than checking if it exists in each case for large number of rooms?
+
 
             //user interface code, making the program usable
 
@@ -82,15 +84,17 @@ namespace CET2007_assignment
                     //make a booking
                     break;
                 case 2:
-                    //add new room to rooms file   
+                    //add new room to rooms file
                     UserInput inputValues = new UserInput();
                     List<object> roomAttributes = inputValues.userInputRoomAttributes();
-                    string roomDetails = roomAttributes[0].ToString();  //these will not return errors, since errors handled previous
+                    string roomDetails = roomAttributes[0].ToString();  //conversions will not return errors, since errors handled previous
                     int capacity = Convert.ToInt32(roomAttributes[1]);
                     string[] equipment = (string[])roomAttributes[2];
                     string roomType = roomAttributes[3].ToString();
                     int roomID = Convert.ToInt32(roomAttributes[4]);
-                    factory.CreateRoom(roomDetails, capacity, equipment, roomType, roomID);
+                    Room roomToSave = factory.CreateRoom(roomDetails, capacity, equipment, roomType, roomID);
+                    RFH.AddToFile(roomToSave);
+
                     break;
                 case 3:
                     //add new staff to staff file
@@ -130,13 +134,30 @@ namespace CET2007_assignment
 
         }
 
-        public class RoomFileHandling : IRoomFileStorage //: IFileStorage
+        public class RoomFileHandling : IFileStorage<Room>
         {
             public static string roomsFile = "rooms.json";
 
             public RoomFileHandling() { }
 
-            public List<Room> ReadRooms()
+            public Room FindRoomById(int id)
+            {
+                //search the file for the room with a matching id
+                List<Room> rooms = ReadFromFile();
+                foreach (Room room in rooms)
+                {
+                    if (room.roomID == id)
+                    {
+                        Console.WriteLine(room.roomID + ' ' + room.roomDetails + ' ' + room.capacity + ' ' + room.equipment + ' ' + room.roomType);
+                        return room;
+                    }
+                }
+
+                return null;
+            }
+
+
+            public List<Room> ReadFromFile()
             {
                 //read the rooms from the file and return a list of rooms
                 string jsonRooms = File.ReadAllText(roomsFile);
@@ -153,7 +174,7 @@ namespace CET2007_assignment
                 return rooms;
             }
 
-            public void SaveRooms(List<Room> rooms)
+            public void SaveToFile(List<Room> rooms)
             {
                 //serialise data, saving each room from the list into the file
 
@@ -161,29 +182,13 @@ namespace CET2007_assignment
                 File.WriteAllText("rooms.json", roomsToSave);
             }
 
-            public Room FindRoomById(int id)
-            {
-                //search the file for the room with a matching id
-                List<Room> rooms = ReadRooms();
-                foreach (Room room in rooms)
-                {
-                    if (room.roomID == id)
-                    {
-                        Console.WriteLine(room.roomID + ' ' + room.roomDetails + ' ' + room.capacity + ' ' + room.equipment + ' ' + room.roomType);
-                        return room;
-                    }
-                }
-
-                return null;
-            }
-
-            public void AddRoom(Room room)
+            public void AddToFile(Room room)
             {
                 //add a new room instance to the file
 
-                List<Room> rooms = ReadRooms();
+                List<Room> rooms = ReadFromFile();
                 rooms.Add(room);
-                SaveRooms(rooms);
+                SaveToFile(rooms);
             }
         }
 
@@ -338,8 +343,8 @@ namespace CET2007_assignment
         }
 
 
-        /*  //generic interface for file storage, perhaps use it for rooms, staff and bookings
-        public interface IFileStorage
+        //generic interface for file storage, perhaps use it for rooms, staff and bookings
+        public interface IFileStorage<T>
         {
             List<T> ReadFromFile();
             void SaveToFile(List<T> listToSave);
@@ -347,14 +352,7 @@ namespace CET2007_assignment
             //void AddBooking(Booking booking);
         }
         
-
-        public interface IFileStorage
-        {
-            List<T> ReadFromFile();
-            void SaveToFile(List<T> listToSave);
-        }
-        */
-
+        
         public static class Logger
         {
             private static string logFile = "logs.txt";
