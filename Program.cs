@@ -59,11 +59,11 @@ namespace CET2007_assignment
 
             //user interface code, making the program usable
 
-            Console.Write("[1] to make a booking\n[2] to add new room\n[3] to add new staff\n[4] to cancel a booking\n[5] to exit program\nEnter choice here:");
+            Console.Write("[1] to show rooms\n[2]to show room suitability\n[3] to make a booking\n[4] to cancel a booking\n[5] to search rooms\n[6]sort rooms\n[7]view bookings\n[8] to exit program\nEnter choice here:");
             string sUserChoice = Console.ReadLine();
             int iUserChoice = 0;
 
-            while (iUserChoice == 0 || iUserChoice > 5 || iUserChoice < 0)
+            while (iUserChoice > 8 || iUserChoice <= 0)
             {
                 try
                 {
@@ -81,28 +81,43 @@ namespace CET2007_assignment
             switch (iUserChoice)
             {
                 case 1:
-                    //make a booking
+                    //show rooms in rooms file
+                    RFH.ReadFromFile();
                     break;
                 case 2:
-                    //add new room to rooms file
-                    UserInput inputValues = new UserInput();
-                    List<object> roomAttributes = inputValues.userInputRoomAttributes();
-                    string roomDetails = roomAttributes[0].ToString();  //conversions will not return errors, since errors handled previous
-                    int capacity = Convert.ToInt32(roomAttributes[1]);
-                    string[] equipment = (string[])roomAttributes[2];
-                    string roomType = roomAttributes[3].ToString();
-                    int roomID = Convert.ToInt32(roomAttributes[4]);
-                    Room roomToSave = factory.CreateRoom(roomDetails, capacity, equipment, roomType, roomID);
-                    RFH.AddToFile(roomToSave);
+                    //show room suitability for a teaching session
 
                     break;
                 case 3:
-                    //add new staff to staff file
+                    //make a booking and save to bookings file
                     break;
                 case 4:
                     //remove booking from bookings file
                     break;
                 case 5:
+                    //search for a room by id
+                    int iRoomIdToSearch = 0;
+                    try
+                    {
+                        Console.Write("Enter room ID to search for: ");
+                        iRoomIdToSearch = Convert.ToInt32(Console.ReadLine());
+
+                    }
+                    catch (FormatException ex)
+                    {
+                        Logger.Write($"User entered invalid data type for room ID: {ex.Message}");
+                        Console.WriteLine("Invalid input. Please enter a valid integer for room ID.");
+                    }
+                    RFH.FindRoomById(iRoomIdToSearch); 
+                    break;
+                case 6:
+                    //sort rooms by id
+                    RFH.SortRoomsByID();
+                    break;
+                case 7:
+                    //view bookings in bookings file
+                    break;
+                case 8:
                     Environment.Exit(0); //terminate program
                     break;
                 default:
@@ -112,8 +127,8 @@ namespace CET2007_assignment
 
         }
 
-        //class created for instancing rooms
-        public class Room //: IFileStorage 
+        //class created for instancing room objects
+        public class Room
         {
             public string roomDetails { get; set; }
             public int capacity { get; set; }
@@ -134,7 +149,7 @@ namespace CET2007_assignment
 
         }
 
-        public class RoomFileHandling : IFileStorage<Room>
+        public class RoomFileHandling : IFileStorage<Room> //class for file handling of rooms, simpler when separated like this i found
         {
             public static string roomsFile = "rooms.json";
 
@@ -174,6 +189,27 @@ namespace CET2007_assignment
                 return rooms;
             }
 
+            public void SortRoomsByID()
+            {
+                //perform bubble sort on room list by roomID, then save to file
+                List<Room> roomList = ReadFromFile();
+
+                for (int index = 0; index < roomList.Count - 1; index++)
+                {
+                    for (int i = 0; i < roomList.Count - 1 - index; i++)
+                    {
+                        if (roomList[i].roomID > roomList[i + 1].roomID)
+                        {
+                            Room temp = roomList[i];
+                            roomList[i] = roomList[i + 1];
+                            roomList[i + 1] = temp;
+                        }
+                    }
+                }
+
+            }
+
+            /*
             public void SaveToFile(List<Room> rooms)
             {
                 //serialise data, saving each room from the list into the file
@@ -190,6 +226,7 @@ namespace CET2007_assignment
                 rooms.Add(room);
                 SaveToFile(rooms);
             }
+            */
         }
 
         //class created for instancing staff members
@@ -208,7 +245,7 @@ namespace CET2007_assignment
 
         }
 
-        public class StaffFileHandling : IStaffFileStorage
+        public class StaffFileHandling //: IStaffFileStorage
         {
             public static string staffFile = "staff.json";
 
@@ -320,34 +357,13 @@ namespace CET2007_assignment
             }
         }
 
-        public interface IRoomFileStorage
-        {
-            List<Room> ReadRooms();
-
-            void SaveRooms(List<Room> rooms);
-
-            Room FindRoomById(int id);
-
-            void AddRoom(Room room);
-        }
-
-        public interface IStaffFileStorage
-        {
-            List<Staff> ReadStaff();
-
-            void SaveStaff(List<Staff> staffList);
-
-            Staff FindStaffById(int id);
-
-            void AddStaff(Staff staffMember);
-        }
 
 
         //generic interface for file storage, perhaps use it for rooms, staff and bookings
         public interface IFileStorage<T>
         {
             List<T> ReadFromFile();
-            void SaveToFile(List<T> listToSave);
+            //void SaveToFile(List<T> listToSave);
             //void FindBookingById(int id);
             //void AddBooking(Booking booking);
         }
@@ -384,6 +400,7 @@ namespace CET2007_assignment
         }
 
 
+        /*
         public class UserInput
         {
             //allows users to input 
@@ -411,7 +428,7 @@ namespace CET2007_assignment
                 string equipmentInput = Console.ReadLine();
                 string[] equipment = equipmentInput.Split(',');
 
-                Console.Write("Enter room type: ");
+                Console.Write("Choose room type: ");
                 string roomType = Console.ReadLine();
 
                 int roomID = 0;
@@ -432,6 +449,7 @@ namespace CET2007_assignment
 
             }
         }
+        */
 
 
 
