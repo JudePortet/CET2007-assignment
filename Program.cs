@@ -20,45 +20,13 @@ namespace CET2007_assignment
     {
         static void Main(string[] args)
         {
-            //create the rooms file if it doesnt exist
-            /*
-            string roomFilePath = "rooms.json";
-            if (!File.Exists(filePath))  
-            {
-                File.WriteAllText(roomFilePath, "[]");
-            }
-            */
-
-
-
-            //small test case
-            /*
-            Room room1 = new Room("small computer room", 12, new string[] { "PC's", "ipad", "mouse" }, "ComputerLab", 0001);
-            try
-            {
-                RoomFileHandling RFH = new RoomFileHandling();
-                RFH.AddRoom(room1);
-                RFH.ReadRooms();
-                Logger.Write($"Room {room1.roomID} added to rooms.json file.");
-            }
-            catch (FileNotFoundException)
-            {
-                Logger.Write($"An error occurred: FileNotFound exception on '{RoomFileHandling.roomsFile}' encountered.");
-            }
-            catch (Exception ex)
-            {
-                Logger.Write($"An error occurred: {ex.Message}");
-
-            }
-            */
-
             Factory factory = new Factory();
 
             RoomFileHandling RFH = new RoomFileHandling(); //creating RFH before is easier than checking if it exists in each case for large number of rooms?
 
+            BookingFileHandling BFH = new BookingFileHandling(); //creating BFH before is easier
 
             //user interface code, making the program usable
-
             Console.Write("[1] to show rooms\n[2]to show room suitability\n[3] to make a booking\n[4] to cancel a booking\n[5] to search rooms\n[6]sort rooms\n[7]view bookings\n[8] to exit program\nEnter choice here:");
             string sUserChoice = Console.ReadLine();
             int iUserChoice = 0;
@@ -90,6 +58,53 @@ namespace CET2007_assignment
                     break;
                 case 3:
                     //make a booking and save to bookings file
+
+
+                    Console.Write("Enter session date (DD/MM/YYYY):"); //enter date 
+                    string dateInput = Console.ReadLine();
+                    DateTime sessionDate;
+                    while (!DateTime.TryParse(dateInput, out sessionDate)) //verifies date is a valid date, but not the range
+                    {
+                        Console.WriteLine("Invalid date. Please try again:");
+                        dateInput = Console.ReadLine();
+                    }
+
+                    Console.Write("Enter session start time (HH:mm):"); //enter start time, different to date but same datatype rn
+                    string startTimeInput = Console.ReadLine();
+                    DateTime sessionTime;
+                    while (!DateTime.TryParse(startTimeInput, out sessionTime)) 
+                    {
+                        Console.WriteLine("Invalid time. Please try again:");
+                        startTimeInput = Console.ReadLine();
+                    }
+
+                    Console.Write("Enter session end time (HH:mm):");
+                    string endTimeInput = Console.ReadLine();
+                    DateTime sessionEndTime;
+                    while (!DateTime.TryParse(endTimeInput, out sessionEndTime))
+                    {
+                        Console.WriteLine("Invalid time. Please try again:");
+                        endTimeInput = Console.ReadLine();
+                    }
+
+                    int roomID = 0;
+                    while (roomID == 0)
+                    {
+                        Console.Write("Enter ID of room to book: ");
+                        roomID = int.TryParse(Console.ReadLine(), out roomID) ? roomID : 0; 
+                    }
+                    RFH.FindRoomById(roomID);
+
+                    int staffID = 0;
+                    while (staffID == 0)
+                    {
+                        Console.Write("Enter ID of staff member: ");
+                        staffID = int.TryParse(Console.ReadLine(), out staffID) ? staffID : 0;
+                    }
+
+                    Booking bookingToSave = factory.CreateBooking();
+                    BFH.AddBooking(bookingToSave);
+
                     break;
                 case 4:
                     //remove booking from bookings file
@@ -108,11 +123,28 @@ namespace CET2007_assignment
                         Logger.Write($"User entered invalid data type for room ID: {ex.Message}");
                         Console.WriteLine("Invalid input. Please enter a valid integer for room ID.");
                     }
+                    
                     RFH.FindRoomById(iRoomIdToSearch); 
                     break;
                 case 6:
-                    //sort rooms by id
-                    RFH.SortRoomsByID();
+                    //sort rooms by criteria e.g. ID, capacity, equipment, room type
+                    Console.WriteLine("Which criteria would you like to sort by? (ID, capacity, room type)");
+                    string sortCriteria = Console.ReadLine();
+                    switch (sortCriteria.ToLower()) 
+                    {
+                        case "id":
+                            RFH.SortRoomsByID();
+                            break;
+                        case "capacity":
+                            RFH.SortRoomsByCapacity();
+                            break;
+                        case "room type":
+                            RFH.SortRoomsByRoomType();
+                            break;
+                        default:
+                            Console.WriteLine("Invalid criteria. Please try again.");
+                            break;
+                    }
                     break;
                 case 7:
                     //view bookings in bookings file
@@ -209,27 +241,32 @@ namespace CET2007_assignment
 
             }
 
-            /*
-            public void SaveToFile(List<Room> rooms)
+            public void SortRoomsByCapacity()
             {
-                //serialise data, saving each room from the list into the file
-
-                string roomsToSave = JsonSerializer.Serialize(rooms, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText("rooms.json", roomsToSave);
+                //perform bubble sort on room list by capacity, then save to file
+                List<Room> roomList = ReadFromFile();
+                for (int index = 0; index < roomList.Count - 1; index++)
+                {
+                    for (int i = 0; i < roomList.Count - 1 - index; i++)
+                    {
+                        if (roomList[i].capacity > roomList[i + 1].capacity)
+                        {
+                            Room temp = roomList[i];
+                            roomList[i] = roomList[i + 1];
+                            roomList[i + 1] = temp;
+                        }
+                    }
+                }
             }
 
-            public void AddToFile(Room room)
+            public void SortRoomsByRoomType()
             {
-                //add a new room instance to the file
-
-                List<Room> rooms = ReadFromFile();
-                rooms.Add(room);
-                SaveToFile(rooms);
+                //sort by room type (alphabetically?) then save?
             }
-            */
         }
 
         //class created for instancing staff members
+        
         public class Staff
         {
             public int staffID { get; set; }
@@ -245,100 +282,27 @@ namespace CET2007_assignment
 
         }
 
-        public class StaffFileHandling //: IStaffFileStorage
-        {
-            public static string staffFile = "staff.json";
-
-            public StaffFileHandling() { }
-
-            public List<Staff> ReadStaff()
-            {
-                //read the staff from the file and return a list of staff members
-
-                string jsonStaff = File.ReadAllText(staffFile);
-                List<Staff> staffList = JsonSerializer.Deserialize<List<Staff>>(jsonStaff);
-
-                //display the list of staff members/return idk which to do yet
-
-                Console.WriteLine("Deserialized list of Staff members: ");
-                foreach (Staff staffMember in staffList)
-                {
-                    Console.WriteLine(staffMember.staffID + ' ' + staffMember.name + ' ' + staffMember.department);
-                }
-                return staffList;
-            }
-
-            public void SaveStaff(List<Staff> staffList)
-            {
-                //serialise data, saving each staff member from the list into the file
-                string jsonToSave = JsonSerializer.Serialize(staffList, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText("staff.json", jsonToSave);
-            }
-
-            public Staff FindStaffById(int id)
-            {
-                //search the file for the staff member with a matching id
-                List<Staff> staffList = ReadStaff();
-                foreach (Staff staffMember in staffList)
-                {
-                    if (staffMember.staffID == id)
-                    {
-                        Console.WriteLine(staffMember.staffID + ' ' + staffMember.name + ' ' + staffMember.department);
-                        return staffMember;
-                    }
-                }
-                return null;
-            }
-
-            public void AddStaff(Staff staffMember)
-            {
-                //add a new staff member instance to the file
-                List<Staff> staffList = ReadStaff();
-                staffList.Add(staffMember);
-                SaveStaff(staffList);
-            }
-
-            public void SortStaffByID(Staff staffToAdd)
-            {
-                //perform insertion sort by staffID on staff list when adding one new item 
-                List<Staff> staffList = ReadStaff();
-                staffList.Add(staffToAdd); //add item first to prevent index out of range error, found issue when debugging
-                int pointer = staffList.Count();
-                for (int i = pointer - 1; i > 0; i--)
-                {
-                    if (staffList[i].staffID < staffToAdd.staffID)
-                    {
-                        staffList[i + 1] = staffList[i];
-                        staffList[i] = staffToAdd;
-                    }
-                    else
-                    {
-                        staffList[i + 1] = staffToAdd;
-                        break;
-                    }
-                }
-                SaveStaff(staffList);
-            }
-
-        }
-
         //class created for instancing bookings of the rooms by a staff member at a set time
         public class Booking
         {
             public Room room { get; set; }
-            public Staff staffMember { get; set; }
+            public string module { get; set; }
             public DateTime date { get; set; }
             public DateTime startTime { get; set; }
             public DateTime endTime { get; set; }
+            public int studentCount { get; set; }
+
+            private static string bookingRecords = "bookings.json";
 
 
-            public Booking(Room room, Staff staffMember, DateTime date, DateTime startTime, DateTime endTime)
+            public Booking(Room room, string module, DateTime date, DateTime startTime, DateTime endTime, int studentCount)
             {
                 this.room = room;
-                this.staffMember = staffMember;
+                this.module = module;
                 this.date = date;
                 this.startTime = startTime;
                 this.endTime = endTime;
+                this.studentCount = studentCount;
             }
         }
 
@@ -348,12 +312,47 @@ namespace CET2007_assignment
             public string module { get; set; }
             public int studentCount { get; set; }
             public string[] equipmentRequired { get; set; }
+            public DateTime date { get; set; }
+            public DateTime startTime { get; set; }
+            public DateTime endTime { get; set; }
 
             public TeachingSession(string module, int studentCount, string[] equipmentRequired)
             {
                 this.module = module;
                 this.studentCount = studentCount;
                 this.equipmentRequired = equipmentRequired;
+            }
+        }
+
+        public class BookingFileHandling : IFileStorage<Booking>
+        {
+            private string bookingRecords = "bookings.json";
+            public List<Booking> ReadFromFile()
+            {
+                string jsonBookings = File.ReadAllText(bookingRecords);
+                List<Booking> bookings = JsonSerializer.Deserialize<List<Booking>>(jsonBookings);
+                //display the list of bookings
+                /*
+                Console.WriteLine("Deserialized list of bookings: ");
+                foreach (Booking booking in bookings)
+                {
+                    Console.WriteLine(booking.room.roomID + ' ' + booking.staffMember.staffID + ' ' + booking.date + ' ' + booking.startTime + ' ' + booking.endTime);
+                }
+                */
+                return bookings;
+            }
+            public void SaveBookings(List<Booking> bookings)
+            {
+                string jsonToSave = JsonSerializer.Serialize(bookings, new JsonSerializerOptions { WriteIndented = true });
+
+                File.WriteAllText(bookingRecords, jsonToSave);
+            }
+
+            public void AddBooking(Booking booking)
+            {
+                List<Booking> bookings = ReadFromFile();
+                bookings.Add(booking);
+                SaveBookings(bookings);
             }
         }
 
@@ -383,6 +382,7 @@ namespace CET2007_assignment
         //object factory for creating instances of the classes e.g. Room, Staff, Booking, TeachingSession
         public class Factory
         {
+            /*
             public Room CreateRoom(string details, int capacity, string[] equipment, string type, int id)
             {
                 return new Room(details, capacity, equipment, type, id);
@@ -392,66 +392,16 @@ namespace CET2007_assignment
             {
                 return new Staff(staffID, name, department);
             }
-
-            public Booking CreateBooking(Room room, Staff staff, DateTime date, DateTime start, DateTime end)
+            */
+            public Booking CreateBooking(Room room, string module, DateTime date, DateTime start, DateTime end, int studentCount)
             {
-                return new Booking(room, staff, date, start, end);
+                return new Booking(room, module, date, start, end, studentCount);
+            }
+
+            public TeachingSession CreateTeachingSession(string module, int studentCount, string[] equipmentRequired)
+            {
+                return new TeachingSession(module, studentCount, equipmentRequired);
             }
         }
-
-
-        /*
-        public class UserInput
-        {
-            //allows users to input 
-            
-            public List<object> userInputRoomAttributes()
-            {
-                Console.Write("Enter room details: ");
-                string roomDetails = Console.ReadLine();
-
-                int capacity = 0;
-                Console.Write("Enter room capacity: ");
-                while (capacity == 0)
-                {
-                    try
-                    {
-                        capacity = Convert.ToInt32(Console.ReadLine());
-                    }
-                    catch (FormatException)
-                    {
-                        Console.WriteLine("Invalid input. Please enter a valid integer for room capacity.");
-                    }
-                }
-
-                Console.Write("Enter room equipment (comma separated): "); //vs code automatically made this csv split
-                string equipmentInput = Console.ReadLine();
-                string[] equipment = equipmentInput.Split(',');
-
-                Console.Write("Choose room type: ");
-                string roomType = Console.ReadLine();
-
-                int roomID = 0;
-                Console.Write("Enter room ID: ");
-                while (roomID == 0)
-                {
-                    try
-                    {
-                        roomID = Convert.ToInt32(Console.ReadLine());
-                    }
-                    catch (FormatException)
-                    {
-                        Console.WriteLine("Invalid input. Please enter a valid integer for room capacity.");
-                    }
-                }
-
-                return new List<object> { roomDetails, capacity, equipment, roomType, roomID };
-
-            }
-        }
-        */
-
-
-
     }
 }
