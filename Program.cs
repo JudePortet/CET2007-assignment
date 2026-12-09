@@ -99,12 +99,14 @@ namespace CET2007_assignment
                         }
 
                         int roomID = 0;
-                        while (roomID == 0)
+                        RFH.ReadFromFile(); //display rooms to user so input is simpler to understand
+                        while (roomID == 0 || RFH.FindRoomById(roomID) == null)
                         {
-                            Console.Write("Enter ID of room to book: "); //user enters room id to search for
+                            Console.Write("Enter ID of room to book fro list: "); //user enters room id to search for
                             roomID = int.TryParse(Console.ReadLine(), out roomID) ? roomID : 0;
                         }
-                        roomToBook = RFH.FindRoomById(roomID); //search
+                        roomToBook = RFH.FindRoomById(roomID); //search for room by id
+
 
                         studentCount = 0;
                         Console.Write("Enter number of students: "); //student count for booking
@@ -250,7 +252,7 @@ namespace CET2007_assignment
 
                 return null;
             }
-
+            
 
             public List<Room> ReadFromFile()
             {
@@ -263,9 +265,8 @@ namespace CET2007_assignment
                 foreach (Room room in rooms)
                 {
                     room.ToString();
+                    Console.WriteLine($"ID: {room.roomID} - {room.roomDetails} Details: Capacity: {room.capacity}, Room Type: {room.roomType}");
                 }
-
-
                 return rooms;
             }
 
