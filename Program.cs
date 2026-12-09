@@ -23,7 +23,7 @@ namespace CET2007_assignment
         {
             Factory factory = new Factory(); //creates factory object to create instances of classes, e.g. Booking, TeachingSession
 
-            RoomFileHandling RFH = new RoomFileHandling(); //creating RFH before is easier than checking if it exists in each case for large number of rooms?
+            RoomFileHandling RFH = new RoomFileHandling(); //creating RFH before is easier than checking if it exists in each case for large number of rooms
 
             BookingFileHandling BFH = new BookingFileHandling(); //creating BFH before is easier
 
@@ -338,9 +338,9 @@ namespace CET2007_assignment
             public void SortRoomsByID() //could have polymorphismed but not necessary
             {
                 //perform bubble sort on room list by roomID, then save to file
-                List<Room> roomList = ReadFromFile();
+                List<Room> roomList = ReadFromFile(); 
 
-                for (int index = 0; index < roomList.Count - 1; index++)
+                for (int index = 0; index < roomList.Count - 1; index++) 
                 {
                     for (int i = 0; i < roomList.Count - 1 - index; i++)
                     {
@@ -471,7 +471,7 @@ namespace CET2007_assignment
             }
         }
 
-        //generic interface for file storage, perhaps use it for rooms, staff and bookings
+        //generic interface for file storage, perhaps use it for rooms, staff and bookings. uses polymorphism.
         public interface IFileStorage<T>
         {
             List<T> ReadFromFile();
