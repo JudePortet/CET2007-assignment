@@ -57,52 +57,95 @@ namespace CET2007_assignment
 
                     break;
                 case 3:
-                    //make a booking and save to bookings file
+                    //make a teaching session, create booking and save to bookings file
 
+                    bool studentCountValid = false;
+                    bool roomAvailable = false;
+                    bool equipmentAvailable = false;
 
-                    Console.Write("Enter session date (DD/MM/YYYY):"); //enter date 
-                    string dateInput = Console.ReadLine();
-                    DateTime sessionDate;
-                    while (!DateTime.TryParse(dateInput, out sessionDate)) //verifies date is a valid date, but not the range
+                    //roomToBook, module, sessionDate, sessionStartTime, sessionEndTime, studentCount
+                    Room roomToBook = null;
+                    string module = null;
+                    DateTime sessionDate = DateTime.MinValue; //vs code recommended MinValue instead of null, so if it works it works. lets see
+                    DateTime sessionStartTime = DateTime.MinValue;
+                    DateTime sessionEndTime = DateTime.MinValue;
+                    int studentCount = 0;
+
+                    while (!studentCountValid || !roomAvailable || !equipmentAvailable)
                     {
-                        Console.WriteLine("Invalid date. Please try again:");
-                        dateInput = Console.ReadLine();
+                        //ask user to input teaching session details
+                        Console.Write("Enter session date (DD/MM/YYYY):"); //enter date 
+                        string dateInput = Console.ReadLine();
+                        while (!DateTime.TryParse(dateInput, out sessionDate)) //verifies date is a valid date, but not the range
+                        {
+                            Console.WriteLine("Invalid date. Please try again:");
+                            dateInput = Console.ReadLine();
+                        }
+
+                        Console.Write("Enter session start time (HH:mm):"); //enter start time, different to date but same datatype rn
+                        string startTimeInput = Console.ReadLine();
+                        while (!DateTime.TryParse(startTimeInput, out sessionStartTime))
+                        {
+                            Console.WriteLine("Invalid time. Please try again:");
+                            startTimeInput = Console.ReadLine();
+                        }
+
+                        Console.Write("Enter session end time (HH:mm):");
+                        string endTimeInput = Console.ReadLine();
+                        while (!DateTime.TryParse(endTimeInput, out sessionEndTime))
+                        {
+                            Console.WriteLine("Invalid time. Please try again:");
+                            endTimeInput = Console.ReadLine();
+                        }
+
+                        int roomID = 0;
+                        while (roomID == 0)
+                        {
+                            Console.Write("Enter ID of room to book: "); //user enters room id to search for
+                            roomID = int.TryParse(Console.ReadLine(), out roomID) ? roomID : 0;
+                        }
+                        roomToBook = RFH.FindRoomById(roomID); //search
+
+                        studentCount = 0;
+                        Console.Write("Enter number of students: "); //student count for booking
+                        while (studentCount == 0)
+                        {
+                            studentCount = int.TryParse(Console.ReadLine(), out studentCount) ? studentCount : 0; //verifies input is a valid int
+                        }
+
+                        Console.Write("Enter module name: "); // no verification for module name, could be anything
+                        module = Console.ReadLine();
+
+                        Console.WriteLine("Enter required equipment (comma-separated):"); //vs code recommended csv for me
+                        string equipmentInput = Console.ReadLine();
+                        string[] equipmentRequired = equipmentInput.Split(',');
+
+
+                        TeachingSession sessionToSave = factory.CreateTeachingSession(roomToBook, module, sessionDate, sessionStartTime, sessionEndTime, studentCount, equipmentRequired);  //room, module, date, start, end, studentCount
+
+                        //ensure requirements match
+                        if (roomToBook.capacity < studentCount)
+                        {
+                            Console.WriteLine("Room capacity is less than the number of students. Booking cannot be made.");
+                            break;
+                        }
+                        if (!equipmentRequired.All(equipment => roomToBook.equipment.Contains(equipment.Trim()))) //vs code recommended. if the room does not contai the equipment, then user cannot book. relies on user typing correctly though
+                        {
+                            Console.WriteLine("Room does not have all the required equipment. Booking cannot be made.");
+                            break;
+                        }
+
+                        //check that the room is available for the requested time slot
+                        List<Booking> existingBookings = BFH.ReadFromFile();
+                        if (existingBookings.Any(b => b.room.roomID == roomToBook.roomID && b.date.Date == sessionDate.Date && ((sessionStartTime >= b.startTime && sessionStartTime < b.endTime) || (sessionEndTime > b.startTime && sessionEndTime <= b.endTime))))
+                        {
+                            Console.WriteLine("Room is already booked for the requested time slot. Booking cannot be made.");
+                            break;
+                        }
                     }
 
-                    Console.Write("Enter session start time (HH:mm):"); //enter start time, different to date but same datatype rn
-                    string startTimeInput = Console.ReadLine();
-                    DateTime sessionTime;
-                    while (!DateTime.TryParse(startTimeInput, out sessionTime)) 
-                    {
-                        Console.WriteLine("Invalid time. Please try again:");
-                        startTimeInput = Console.ReadLine();
-                    }
-
-                    Console.Write("Enter session end time (HH:mm):");
-                    string endTimeInput = Console.ReadLine();
-                    DateTime sessionEndTime;
-                    while (!DateTime.TryParse(endTimeInput, out sessionEndTime))
-                    {
-                        Console.WriteLine("Invalid time. Please try again:");
-                        endTimeInput = Console.ReadLine();
-                    }
-
-                    int roomID = 0;
-                    while (roomID == 0)
-                    {
-                        Console.Write("Enter ID of room to book: ");
-                        roomID = int.TryParse(Console.ReadLine(), out roomID) ? roomID : 0; 
-                    }
-                    RFH.FindRoomById(roomID);
-
-                    int staffID = 0;
-                    while (staffID == 0)
-                    {
-                        Console.Write("Enter ID of staff member: ");
-                        staffID = int.TryParse(Console.ReadLine(), out staffID) ? staffID : 0;
-                    }
-
-                    Booking bookingToSave = factory.CreateBooking();
+                    //create the booking and save to bookings file
+                    Booking bookingToSave = factory.CreateBooking(roomToBook, module, sessionDate, sessionStartTime, sessionEndTime, studentCount);
                     BFH.AddBooking(bookingToSave);
 
                     break;
@@ -177,6 +220,11 @@ namespace CET2007_assignment
                 this.roomID = roomID;
             }
 
+            public override string ToString()
+            {
+                return $"ID: {roomID}\nDetails: {roomDetails}\n Capacity: {capacity} \nEquipment: {string.Join(", ", equipment)}\nRoom Type: {roomType}";
+            }
+
             
 
         }
@@ -214,7 +262,7 @@ namespace CET2007_assignment
                 Console.WriteLine("Deserialized list of rooms: ");
                 foreach (Room room in rooms)
                 {
-                    Console.WriteLine(room.roomID + ' ' + room.roomDetails + ' ' + room.capacity + ' ' + room.equipment + ' ' + room.roomType);
+                    room.ToString();
                 }
 
 
@@ -316,9 +364,12 @@ namespace CET2007_assignment
             public DateTime startTime { get; set; }
             public DateTime endTime { get; set; }
 
-            public TeachingSession(string module, int studentCount, string[] equipmentRequired)
+            public TeachingSession(string module, DateTime sessionDate, DateTime sessionStartTime, DateTime sessionEndTime, int studentCount, string[] equipmentRequired)
             {
                 this.module = module;
+                this.date = sessionDate;
+                this.startTime = sessionStartTime;
+                this.endTime = sessionEndTime;
                 this.studentCount = studentCount;
                 this.equipmentRequired = equipmentRequired;
             }
@@ -398,9 +449,9 @@ namespace CET2007_assignment
                 return new Booking(room, module, date, start, end, studentCount);
             }
 
-            public TeachingSession CreateTeachingSession(string module, int studentCount, string[] equipmentRequired)
+            public TeachingSession CreateTeachingSession(Room roomToBook, string module, DateTime sessionDate, DateTime sessionStartTime, DateTime sessionEndTime, int studentCount, string[] equipmentRequired)
             {
-                return new TeachingSession(module, studentCount, equipmentRequired);
+                return new TeachingSession(module, sessionDate, sessionStartTime, sessionEndTime, studentCount, equipmentRequired);
             }
         }
     }
