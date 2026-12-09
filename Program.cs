@@ -1,18 +1,19 @@
-﻿using System;
+﻿using Microsoft.SqlServer.Server;
+using System;
 using System.Collections.Generic;
+using System.Data.SqlClient;
+//using static CET2007_assignment.TeachingSession;
+
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-//using static CET2007_assignment.TeachingSession;
-
-using System.IO;
-using System.Text.Json;
-using Microsoft.SqlServer.Server;
-using System.Data.SqlClient;
 using System.Xml.Schema;
+using static CET2007_assignment.Program;
 
 namespace CET2007_assignment
 {
@@ -20,188 +21,223 @@ namespace CET2007_assignment
     {
         static void Main(string[] args)
         {
-            Factory factory = new Factory();
+
+            Factory factory = new Factory(); //creates factory object to create instances of classes, e.g. Booking, TeachingSession
 
             RoomFileHandling RFH = new RoomFileHandling(); //creating RFH before is easier than checking if it exists in each case for large number of rooms?
 
             BookingFileHandling BFH = new BookingFileHandling(); //creating BFH before is easier
 
-            //user interface code, making the program usable
-            Console.Write("[1] to show rooms\n[2]to show room suitability\n[3] to make a booking\n[4] to cancel a booking\n[5] to search rooms\n[6]sort rooms\n[7]view bookings\n[8] to exit program\nEnter choice here:");
-            string sUserChoice = Console.ReadLine();
             int iUserChoice = 0;
-
-            while (iUserChoice > 8 || iUserChoice <= 0)
+            do
             {
-                try
+                //user interface code, making the program usable
+                
+                Console.Write("[1] to show rooms\n[2]to show room suitability\n[3] to make a booking\n[4] to cancel a booking\n[5] to search rooms\n[6]sort rooms\n[7]view bookings\n[8] to exit program\nEnter choice here:");
+                string sUserChoice = Console.ReadLine();
+                iUserChoice = 0;
+                //Console.Clear();
+
+                while (iUserChoice > 8 || iUserChoice <= 0)
                 {
-                    iUserChoice = Convert.ToInt32(sUserChoice);
-                }
-                catch (FormatException ex)
-                {
-                    Logger.Write($"An error occurred: {ex.Message}");
-                    Console.WriteLine("Invalid input. Please enter a number between 1 and 5.");
-                    sUserChoice = Console.ReadLine();
-                }
-            }
-
-            //switch case to branch to correct method
-            switch (iUserChoice)
-            {
-                case 1:
-                    //show rooms in rooms file
-                    RFH.ReadFromFile();
-                    break;
-                case 2:
-                    //show room suitability for a teaching session
-
-                    break;
-                case 3:
-                    //make a teaching session, create booking and save to bookings file
-
-                    bool studentCountValid = false;
-                    bool roomAvailable = false;
-                    bool equipmentAvailable = false;
-
-                    //roomToBook, module, sessionDate, sessionStartTime, sessionEndTime, studentCount
-                    Room roomToBook = null;
-                    string module = null;
-                    DateTime sessionDate = DateTime.MinValue; //vs code recommended MinValue instead of null, so if it works it works. lets see
-                    DateTime sessionStartTime = DateTime.MinValue;
-                    DateTime sessionEndTime = DateTime.MinValue;
-                    int studentCount = 0;
-
-                    while (!studentCountValid || !roomAvailable || !equipmentAvailable)
-                    {
-                        //ask user to input teaching session details
-                        Console.Write("Enter session date (DD/MM/YYYY):"); //enter date 
-                        string dateInput = Console.ReadLine();
-                        while (!DateTime.TryParse(dateInput, out sessionDate)) //verifies date is a valid date, but not the range
-                        {
-                            Console.WriteLine("Invalid date. Please try again:");
-                            dateInput = Console.ReadLine();
-                        }
-
-                        Console.Write("Enter session start time (HH:mm):"); //enter start time, different to date but same datatype rn
-                        string startTimeInput = Console.ReadLine();
-                        while (!DateTime.TryParse(startTimeInput, out sessionStartTime))
-                        {
-                            Console.WriteLine("Invalid time. Please try again:");
-                            startTimeInput = Console.ReadLine();
-                        }
-
-                        Console.Write("Enter session end time (HH:mm):");
-                        string endTimeInput = Console.ReadLine();
-                        while (!DateTime.TryParse(endTimeInput, out sessionEndTime))
-                        {
-                            Console.WriteLine("Invalid time. Please try again:");
-                            endTimeInput = Console.ReadLine();
-                        }
-
-                        int roomID = 0;
-                        RFH.ReadFromFile(); //display rooms to user so input is simpler to understand
-                        while (roomID == 0 || RFH.FindRoomById(roomID) == null)
-                        {
-                            Console.Write("Enter ID of room to book fro list: "); //user enters room id to search for
-                            roomID = int.TryParse(Console.ReadLine(), out roomID) ? roomID : 0;
-                        }
-                        roomToBook = RFH.FindRoomById(roomID); //search for room by id
-
-
-                        studentCount = 0;
-                        Console.Write("Enter number of students: "); //student count for booking
-                        while (studentCount == 0)
-                        {
-                            studentCount = int.TryParse(Console.ReadLine(), out studentCount) ? studentCount : 0; //verifies input is a valid int
-                        }
-
-                        Console.Write("Enter module name: "); // no verification for module name, could be anything
-                        module = Console.ReadLine();
-
-                        Console.WriteLine("Enter required equipment (comma-separated):"); //vs code recommended csv for me
-                        string equipmentInput = Console.ReadLine();
-                        string[] equipmentRequired = equipmentInput.Split(',');
-
-
-                        TeachingSession sessionToSave = factory.CreateTeachingSession(roomToBook, module, sessionDate, sessionStartTime, sessionEndTime, studentCount, equipmentRequired);  //room, module, date, start, end, studentCount
-
-                        //ensure requirements match
-                        if (roomToBook.capacity < studentCount)
-                        {
-                            Console.WriteLine("Room capacity is less than the number of students. Booking cannot be made.");
-                            break;
-                        }
-                        if (!equipmentRequired.All(equipment => roomToBook.equipment.Contains(equipment.Trim()))) //vs code recommended. if the room does not contai the equipment, then user cannot book. relies on user typing correctly though
-                        {
-                            Console.WriteLine("Room does not have all the required equipment. Booking cannot be made.");
-                            break;
-                        }
-
-                        //check that the room is available for the requested time slot
-                        List<Booking> existingBookings = BFH.ReadFromFile();
-                        if (existingBookings.Any(b => b.room.roomID == roomToBook.roomID && b.date.Date == sessionDate.Date && ((sessionStartTime >= b.startTime && sessionStartTime < b.endTime) || (sessionEndTime > b.startTime && sessionEndTime <= b.endTime))))
-                        {
-                            Console.WriteLine("Room is already booked for the requested time slot. Booking cannot be made.");
-                            break;
-                        }
-                    }
-
-                    //create the booking and save to bookings file
-                    Booking bookingToSave = factory.CreateBooking(roomToBook, module, sessionDate, sessionStartTime, sessionEndTime, studentCount);
-                    BFH.AddBooking(bookingToSave);
-
-                    break;
-                case 4:
-                    //remove booking from bookings file
-                    break;
-                case 5:
-                    //search for a room by id
-                    int iRoomIdToSearch = 0;
                     try
                     {
-                        Console.Write("Enter room ID to search for: ");
-                        iRoomIdToSearch = Convert.ToInt32(Console.ReadLine());
-
+                        iUserChoice = Convert.ToInt32(sUserChoice);
                     }
                     catch (FormatException ex)
                     {
-                        Logger.Write($"User entered invalid data type for room ID: {ex.Message}");
-                        Console.WriteLine("Invalid input. Please enter a valid integer for room ID.");
+                        Logger.Write($"An error occurred: {ex.Message}");
+                        Console.WriteLine("Invalid input. Please enter a number between 1 and 5.");
+                        sUserChoice = Console.ReadLine();
                     }
-                    
-                    RFH.FindRoomById(iRoomIdToSearch); 
-                    break;
-                case 6:
-                    //sort rooms by criteria e.g. ID, capacity, equipment, room type
-                    Console.WriteLine("Which criteria would you like to sort by? (ID, capacity, room type)");
-                    string sortCriteria = Console.ReadLine();
-                    switch (sortCriteria.ToLower()) 
-                    {
-                        case "id":
-                            RFH.SortRoomsByID();
-                            break;
-                        case "capacity":
-                            RFH.SortRoomsByCapacity();
-                            break;
-                        case "room type":
-                            RFH.SortRoomsByRoomType();
-                            break;
-                        default:
-                            Console.WriteLine("Invalid criteria. Please try again.");
-                            break;
-                    }
-                    break;
-                case 7:
-                    //view bookings in bookings file
-                    break;
-                case 8:
-                    Environment.Exit(0); //terminate program
-                    break;
-                default:
-                    Logger.Write($"An error occurred: Invalid input '{iUserChoice}' entered into system.");
-                    break;
-            }
+                }
 
+                //switch case to branch to correct method
+                switch (iUserChoice)
+                {
+                    case 1:
+                        //show rooms in rooms file
+                        RFH.ReadFromFile();
+                        break;
+                    case 2:
+                        //show room suitability for a teaching session
+
+                        break;
+                    case 3:
+                        //make a teaching session, create booking and save to bookings file
+
+                        bool studentCountValid = false;
+                        bool roomAvailable = false;
+                        bool equipmentAvailable = false;
+
+                        //roomToBook, module, sessionDate, sessionStartTime, sessionEndTime, studentCount
+                        Room roomToBook = null;
+                        string module = null;
+                        DateTime sessionDate = DateTime.MinValue; //vs code recommended MinValue instead of null for DateTime, so if it works it works. lets see
+                        DateTime sessionStartTime = DateTime.MinValue;
+                        DateTime sessionEndTime = DateTime.MinValue;
+                        int studentCount = 0;
+                        TeachingSession sessionToSave = null;
+
+                        while (!studentCountValid || !roomAvailable || !equipmentAvailable)
+                        {
+                            //ask user to input teaching session details
+
+                            //roomID
+                            int roomID = 0;
+                            RFH.ReadFromFile(); //display rooms to user so input is simpler to understand
+                            while (roomID == 0 || RFH.FindRoomById(roomID) == null)
+                            {
+                                Console.Write("Enter ID of room to book fro list: "); //user enters room id to search for
+                                roomID = int.TryParse(Console.ReadLine(), out roomID) ? roomID : 0;
+                            }
+                            roomToBook = RFH.FindRoomById(roomID); //search for room by id
+
+                            //date, time
+                            Console.Write("Enter session date (DD/MM/YYYY):"); //enter date 
+                            string dateInput = Console.ReadLine();
+                            while (!DateTime.TryParse(dateInput, out sessionDate)) //verifies date is a valid date, but not the range
+                            {
+                                Console.WriteLine("Invalid date. Please try again:");
+                                dateInput = Console.ReadLine();
+                            }
+                            Console.Write("Enter session start time (HH:mm):"); //enter start time, different to date but same datatype rn
+                            string startTimeInput = Console.ReadLine();
+                            while (!DateTime.TryParse(startTimeInput, out sessionStartTime))
+                            {
+                                Console.WriteLine("Invalid time. Please try again:");
+                                startTimeInput = Console.ReadLine();
+                            }
+                            Console.Write("Enter session end time (HH:mm):");
+                            string endTimeInput = Console.ReadLine();
+                            while (!DateTime.TryParse(endTimeInput, out sessionEndTime))
+                            {
+                                Console.WriteLine("Invalid time. Please try again:");
+                                endTimeInput = Console.ReadLine();
+                            }
+
+                            //check if booking clashes
+                            List<Booking> existingBookings = BFH.ReadFromFile();
+                            if (existingBookings.Any(b => b.room.roomID == roomToBook.roomID && b.date.Date == sessionDate.Date && ((sessionStartTime >= b.startTime && sessionStartTime < b.endTime) || (sessionEndTime > b.startTime && sessionEndTime <= b.endTime))))
+                            {
+                                Console.WriteLine("Room is already booked for the requested time slot. Booking cannot be made.");
+                                continue;
+                            }
+
+                            //student count
+                            studentCount = 0;
+                            Console.Write("Enter number of students: "); //student count for booking
+                            while (studentCount == 0)
+                            {
+                                studentCount = int.TryParse(Console.ReadLine(), out studentCount) ? studentCount : 0; //verifies input is a valid int
+                            }
+
+                            //is capacity enough for students, if not, new room
+                            if (roomToBook.capacity < studentCount)
+                            {
+                                Console.WriteLine("Room capacity is less than the number of students. Booking cannot be made.");
+                                break;
+                            }
+
+                            //module name
+                            Console.Write("Enter module name: "); // no verification for module name, could be anything
+                            module = Console.ReadLine();
+
+                            //equipment required
+                            Console.WriteLine("Enter required equipment (comma-separated):"); //vs code recommended csv for me
+                            string equipmentInput = Console.ReadLine();
+                            string[] equipmentRequired = equipmentInput.Split(',');
+
+                            //checks whether room has all the required equipment, if not, new room
+                            if (!equipmentRequired.All(equipment => roomToBook.equipment.Contains(equipment.Trim()))) //vs code recommended. if the room does not contai the equipment, then user cannot book. relies on user typing correctly though
+                            {
+                                Console.WriteLine("Room does not have all the required equipment. Booking cannot be made. Please retry.");
+                                continue;
+                            }
+
+                            //only create teaching session if all conditions are met and valid
+                            sessionToSave = factory.CreateTeachingSession(roomToBook, module, sessionDate, sessionStartTime, sessionEndTime, studentCount, equipmentRequired);  //room, module, date, start, end, studentCount
+                        }
+
+                        //create the booking and save to bookings file
+                        Booking bookingToSave = factory.CreateBooking(roomToBook, sessionToSave);
+                        BFH.AddBooking(bookingToSave);
+
+
+                        break;
+                    case 4:
+                        //remove booking from bookings file (come back to this)
+
+                        BFH.ShowBookings(); //show bookings to user so they can choose which to delete
+                        int bookingIdToDelete = 0;
+
+                        while (bookingIdToDelete == 0 || BFH.ReadFromFile().All(b => b.room.roomID != bookingIdToDelete)) //vs code generated condition, matches my intent
+                        {
+                            Console.Write("Enter the bookingID of the booking to delete: "); //means each booking must have a bookingID
+                            if (!int.TryParse(Console.ReadLine(), out bookingIdToDelete))
+                            {
+                                Console.WriteLine("Invalid input. Please enter a valid integer for bookingID.");
+                                continue;
+                            }
+                            if (BFH.ReadFromFile().All(b => b.room.roomID != bookingIdToDelete))
+                            {
+                                Console.WriteLine("Booking ID not found. Please enter a valid bookingID.");
+                            }
+                        }
+
+                        //BFH.RemoveBooking(bookingIdToDelete);
+
+                        break;
+                    case 5:
+                        //search for a room by id
+                        int iRoomIdToSearch = 0;
+                        try
+                        {
+                            Console.Write("Enter room ID to search for: ");
+                            iRoomIdToSearch = Convert.ToInt32(Console.ReadLine());
+
+                        }
+                        catch (FormatException ex)
+                        {
+                            Logger.Write($"User entered invalid data type for room ID: {ex.Message}");
+                            Console.WriteLine("Invalid input. Please enter a valid integer for room ID.");
+                        }
+
+                        RFH.FindRoomById(iRoomIdToSearch);
+                        break;
+                    case 6:
+                        //sort rooms by criteria e.g. ID, capacity, equipment, room type
+                        Console.WriteLine("Which criteria would you like to sort by? (ID, capacity, room type)");
+                        string sortCriteria = Console.ReadLine();
+                        switch (sortCriteria.ToLower())
+                        {
+                            case "id":
+                                RFH.SortRoomsByID();
+                                break;
+                            case "capacity":
+                                RFH.SortRoomsByCapacity();
+                                break;
+                            case "room type":
+                                RFH.SortRoomsByRoomType(); //still need to do, (do alphabetical or just remove this, useless rly)
+                                break;
+                            default:
+                                Console.WriteLine("Invalid criteria. Please try again.");
+                                break;
+                        }
+                        break;
+                    case 7:
+                        //view bookings in bookings file
+                        BFH.ShowBookings();
+                        break;
+
+                    case 8:
+                        Environment.Exit(0); //terminate program
+                        break;
+                    default:
+                        Logger.Write($"An error occurred: Invalid input '{iUserChoice}' entered into system.");
+                        break;
+                }
+            } while(iUserChoice != 8);
         }
 
         //class created for instancing room objects
@@ -222,20 +258,29 @@ namespace CET2007_assignment
                 this.roomID = roomID;
             }
 
-            public override string ToString()
+            public override string ToString() //overridden so displays nicely
             {
-                return $"ID: {roomID}\nDetails: {roomDetails}\n Capacity: {capacity} \nEquipment: {string.Join(", ", equipment)}\nRoom Type: {roomType}";
+                return $"ID: {this.roomID} - {this.roomDetails} Details: Capacity: {this.capacity}, Room Type: {this.roomType}";
             }
-
-            
-
         }
 
         public class RoomFileHandling : IFileStorage<Room> //class for file handling of rooms, simpler when separated like this i found
         {
             public static string roomsFile = "rooms.json";
 
-            public RoomFileHandling() { }
+            private static RoomFileHandling instance;
+
+            public static RoomFileHandling Instance //this acts like the constructor for the singleton pattern, so only one instance of this class can exist at a time. 
+            {
+                get
+                {
+                    if (instance == null)
+                    {
+                        instance = new RoomFileHandling();
+                    }
+                    return instance;
+                }
+            }
 
             public Room FindRoomById(int id)
             {
@@ -245,14 +290,12 @@ namespace CET2007_assignment
                 {
                     if (room.roomID == id)
                     {
-                        Console.WriteLine(room.roomID + ' ' + room.roomDetails + ' ' + room.capacity + ' ' + room.equipment + ' ' + room.roomType);
+                        Console.WriteLine(room.ToString());
                         return room;
                     }
                 }
-
                 return null;
             }
-            
 
             public List<Room> ReadFromFile()
             {
@@ -264,8 +307,7 @@ namespace CET2007_assignment
                 Console.WriteLine("Deserialized list of rooms: ");
                 foreach (Room room in rooms)
                 {
-                    room.ToString();
-                    Console.WriteLine($"ID: {room.roomID} - {room.roomDetails} Details: Capacity: {room.capacity}, Room Type: {room.roomType}");
+                    Console.WriteLine(room.ToString());
                 }
                 return rooms;
             }
@@ -287,7 +329,6 @@ namespace CET2007_assignment
                         }
                     }
                 }
-
             }
 
             public void SortRoomsByCapacity()
@@ -314,23 +355,6 @@ namespace CET2007_assignment
             }
         }
 
-        //class created for instancing staff members
-        
-        public class Staff
-        {
-            public int staffID { get; set; }
-            public string name { get; set; }
-            public string department { get; set; }
-
-            public Staff(int staffID, string name, string department)
-            {
-                this.staffID = staffID;
-                this.name = name;
-                this.department = department;
-            }
-
-        }
-
         //class created for instancing bookings of the rooms by a staff member at a set time
         public class Booking
         {
@@ -340,18 +364,73 @@ namespace CET2007_assignment
             public DateTime startTime { get; set; }
             public DateTime endTime { get; set; }
             public int studentCount { get; set; }
-
             private static string bookingRecords = "bookings.json";
 
-
-            public Booking(Room room, string module, DateTime date, DateTime startTime, DateTime endTime, int studentCount)
+            public Booking(Room room, TeachingSession sessionToSave)
             {
                 this.room = room;
-                this.module = module;
-                this.date = date;
-                this.startTime = startTime;
-                this.endTime = endTime;
-                this.studentCount = studentCount;
+                this.module = sessionToSave.module;
+                this.date = sessionToSave.date;
+                this.startTime = sessionToSave.startTime;
+                this.endTime = sessionToSave.endTime;
+                this.studentCount = sessionToSave.studentCount;
+            }
+        }
+
+        
+
+        public class BookingFileHandling : IFileStorage<Booking>
+        {
+            private string bookingRecords = "bookings.json";
+
+            private static BookingFileHandling instance; //singleton design pattern also
+
+            public static BookingFileHandling Instance //this acts like the constructor for the singleton pattern, so only one instance of this class can exist at a time. 
+            {
+                get
+                {
+                    if (instance == null)
+                    {
+                        instance = new BookingFileHandling();
+                    }
+                    return instance;
+                }
+            }
+
+            public List<Booking> ReadFromFile()
+            {
+                string jsonBookings = File.ReadAllText(bookingRecords);
+                List<Booking> bookings = JsonSerializer.Deserialize<List<Booking>>(jsonBookings);
+                return bookings;
+            }
+
+            public void SaveBookings(List<Booking> bookings)
+            {
+                string jsonToSave = JsonSerializer.Serialize(bookings, new JsonSerializerOptions { WriteIndented = true });
+                File.WriteAllText(bookingRecords, jsonToSave);
+            }
+
+            public void AddBooking(Booking booking)
+            {
+                List<Booking> bookings = ReadFromFile();
+                bookings.Add(booking);
+                SaveBookings(bookings);
+            }
+
+            public void RemoveBooking(Booking booking)
+            {
+                List<Booking> bookings = ReadFromFile();
+                bookings.Remove(booking);
+                SaveBookings(bookings);
+            }
+
+            public void ShowBookings()
+            {
+                List<Booking> bookings = ReadFromFile();
+                foreach (Booking booking in bookings)
+                {
+                    Console.WriteLine($"Room ID: {booking.room.roomID}, Module: {booking.module}, Date: {booking.date.ToShortDateString()}, Start Time: {booking.startTime.ToShortTimeString()}, End Time: {booking.endTime.ToShortTimeString()}, Student Count: {booking.studentCount}");
+                }
             }
         }
 
@@ -376,40 +455,6 @@ namespace CET2007_assignment
             }
         }
 
-        public class BookingFileHandling : IFileStorage<Booking>
-        {
-            private string bookingRecords = "bookings.json";
-            public List<Booking> ReadFromFile()
-            {
-                string jsonBookings = File.ReadAllText(bookingRecords);
-                List<Booking> bookings = JsonSerializer.Deserialize<List<Booking>>(jsonBookings);
-                //display the list of bookings
-                /*
-                Console.WriteLine("Deserialized list of bookings: ");
-                foreach (Booking booking in bookings)
-                {
-                    Console.WriteLine(booking.room.roomID + ' ' + booking.staffMember.staffID + ' ' + booking.date + ' ' + booking.startTime + ' ' + booking.endTime);
-                }
-                */
-                return bookings;
-            }
-            public void SaveBookings(List<Booking> bookings)
-            {
-                string jsonToSave = JsonSerializer.Serialize(bookings, new JsonSerializerOptions { WriteIndented = true });
-
-                File.WriteAllText(bookingRecords, jsonToSave);
-            }
-
-            public void AddBooking(Booking booking)
-            {
-                List<Booking> bookings = ReadFromFile();
-                bookings.Add(booking);
-                SaveBookings(bookings);
-            }
-        }
-
-
-
         //generic interface for file storage, perhaps use it for rooms, staff and bookings
         public interface IFileStorage<T>
         {
@@ -420,9 +465,22 @@ namespace CET2007_assignment
         }
         
         
-        public static class Logger
+        public class Logger
         {
             private static string logFile = "logs.txt";
+            private static Logger instance;
+
+            public static Logger Instance  //logger is singleton too, 
+            {
+                get
+                {
+                    if (instance == null)
+                    {
+                        instance = new Logger();
+                    }
+                    return instance;
+                }
+            }
 
             public static void Write(string message)
             {
@@ -431,23 +489,13 @@ namespace CET2007_assignment
         }
 
 
-        //object factory for creating instances of the classes e.g. Room, Staff, Booking, TeachingSession
+        //object factory for creating instances of the classes e.g. Booking, TeachingSession
+        //this is helpful for centralising creation of objects and for maintainability, as changes to object creation can be made in one place
         public class Factory
         {
-            /*
-            public Room CreateRoom(string details, int capacity, string[] equipment, string type, int id)
+            public Booking CreateBooking(Room room, TeachingSession sessionToSave)
             {
-                return new Room(details, capacity, equipment, type, id);
-            }
-
-            public Staff CreateStaff(int staffID, string name, string department)
-            {
-                return new Staff(staffID, name, department);
-            }
-            */
-            public Booking CreateBooking(Room room, string module, DateTime date, DateTime start, DateTime end, int studentCount)
-            {
-                return new Booking(room, module, date, start, end, studentCount);
+                return new Booking(room, sessionToSave);
             }
 
             public TeachingSession CreateTeachingSession(Room roomToBook, string module, DateTime sessionDate, DateTime sessionStartTime, DateTime sessionEndTime, int studentCount, string[] equipmentRequired)
