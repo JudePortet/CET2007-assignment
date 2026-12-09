@@ -31,8 +31,9 @@ namespace CET2007_assignment
             do
             {
                 //user interface code, making the program usable
-                
-                Console.Write("[1] to show rooms\n[2]to show room suitability\n[3] to make a booking\n[4] to cancel a booking\n[5] to search rooms\n[6]sort rooms\n[7]view bookings\n[8] to exit program\nEnter choice here:");
+
+                Console.WriteLine("Welcome to the room booking system!\n");
+                Console.Write("[1] to show rooms\n[2] to show room suitability\n[3] to make a booking\n[4] to cancel a booking\n[5] to search rooms\n[6] to sort rooms\n[7] to view bookings\n[8] to exit program\n\nEnter choice here:");
                 string sUserChoice = Console.ReadLine();
                 iUserChoice = 0;
                 //Console.Clear();
@@ -50,6 +51,8 @@ namespace CET2007_assignment
                         sUserChoice = Console.ReadLine();
                     }
                 }
+
+                Console.WriteLine("");
 
                 //switch case to branch to correct method
                 switch (iUserChoice)
@@ -254,6 +257,10 @@ namespace CET2007_assignment
                         Logger.Write($"An error occurred: Invalid input '{iUserChoice}' entered into system.");
                         break;
                 }
+                Console.WriteLine("Press a key to continue");
+                Console.ReadKey();
+                Console.Clear();
+
             } while(iUserChoice != 8);
         }
 
