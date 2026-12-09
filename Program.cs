@@ -21,7 +21,6 @@ namespace CET2007_assignment
     {
         static void Main(string[] args)
         {
-
             Factory factory = new Factory(); //creates factory object to create instances of classes, e.g. Booking, TeachingSession
 
             RoomFileHandling RFH = new RoomFileHandling(); //creating RFH before is easier than checking if it exists in each case for large number of rooms?
@@ -46,8 +45,8 @@ namespace CET2007_assignment
                     }
                     catch (FormatException ex)
                     {
-                        Logger.Write($"An error occurred: {ex.Message}");
-                        Console.WriteLine("Invalid input. Please enter a number between 1 and 5.");
+                        Logger.Write($"User Input Error: {ex.Message}");
+                        Console.WriteLine("Invalid input. Please enter a number between 1 and 8.");
                         sUserChoice = Console.ReadLine();
                     }
                 }
@@ -58,11 +57,14 @@ namespace CET2007_assignment
                     case 1:
                         //show rooms in rooms file
                         RFH.ReadFromFile();
+                        Logger.Write($"User accessed {RoomFileHandling.roomsFile}");
                         break;
+
                     case 2:
                         //show room suitability for a teaching session
-
+                        Logger.Write($"Room suitability check by user");
                         break;
+
                     case 3:
                         //make a teaching session, create booking and save to bookings file
 
@@ -136,7 +138,7 @@ namespace CET2007_assignment
                             if (roomToBook.capacity < studentCount)
                             {
                                 Console.WriteLine("Room capacity is less than the number of students. Booking cannot be made.");
-                                break;
+                                continue;
                             }
 
                             //module name
@@ -163,8 +165,10 @@ namespace CET2007_assignment
                         Booking bookingToSave = factory.CreateBooking(roomToBook, sessionToSave);
                         BFH.AddBooking(bookingToSave);
 
+                        Logger.Write($"User booked room with ID:{roomToBook.roomID} for {sessionDate.ToString()} between {sessionStartTime.ToString()} and {sessionEndTime.ToString()}.");
 
                         break;
+
                     case 4:
                         //remove booking from bookings file (come back to this)
 
@@ -181,58 +185,71 @@ namespace CET2007_assignment
                             }
                             if (BFH.ReadFromFile().All(b => b.room.roomID != bookingIdToDelete))
                             {
-                                Console.WriteLine("Booking ID not found. Please enter a valid bookingID.");
+                                Console.WriteLine("Booking ID not found. Please enter a valid booking ID.");
+                                continue;
                             }
                         }
 
                         //BFH.RemoveBooking(bookingIdToDelete);
 
+                        Logger.Write($"User deleted booking ID:{bookingIdToDelete}");
+
                         break;
+
                     case 5:
                         //search for a room by id
                         int iRoomIdToSearch = 0;
-                        try
+                        while (iRoomIdToSearch == 0)
                         {
-                            Console.Write("Enter room ID to search for: ");
-                            iRoomIdToSearch = Convert.ToInt32(Console.ReadLine());
+                            try
+                            {
+                                Console.Write("Enter room ID to search for: ");
+                                int.TryParse(Console.ReadLine(), out iRoomIdToSearch);
 
-                        }
-                        catch (FormatException ex)
-                        {
-                            Logger.Write($"User entered invalid data type for room ID: {ex.Message}");
-                            Console.WriteLine("Invalid input. Please enter a valid integer for room ID.");
+                            }
+                            catch (FormatException ex)
+                            {
+                                Logger.Write($"User input error: {ex.Message}");
+                                Console.WriteLine("Invalid input. Please enter a valid integer for room ID.");
+                            }
                         }
 
                         RFH.FindRoomById(iRoomIdToSearch);
+                        Logger.Write($"User accessed room with room ID:{iRoomIdToSearch}");
                         break;
+
                     case 6:
                         //sort rooms by criteria e.g. ID, capacity, equipment, room type
-                        Console.WriteLine("Which criteria would you like to sort by? (ID, capacity, room type)");
+                        Console.WriteLine("Which criteria would you like to sort by? (ID, capacity)");
                         string sortCriteria = Console.ReadLine();
                         switch (sortCriteria.ToLower())
                         {
                             case "id":
                                 RFH.SortRoomsByID();
+                                Logger.Write("User displayed room list sorted by ID");
                                 break;
+
                             case "capacity":
                                 RFH.SortRoomsByCapacity();
+                                Logger.Write("User displayed room list sorted by capacity");
                                 break;
-                            case "room type":
-                                RFH.SortRoomsByRoomType(); //still need to do, (do alphabetical or just remove this, useless rly)
-                                break;
+
                             default:
                                 Console.WriteLine("Invalid criteria. Please try again.");
                                 break;
                         }
                         break;
+
                     case 7:
                         //view bookings in bookings file
                         BFH.ShowBookings();
+                        Logger.Write("User viewed bookings list");
                         break;
 
                     case 8:
                         Environment.Exit(0); //terminate program
                         break;
+
                     default:
                         Logger.Write($"An error occurred: Invalid input '{iUserChoice}' entered into system.");
                         break;
@@ -267,7 +284,6 @@ namespace CET2007_assignment
         public class RoomFileHandling : IFileStorage<Room> //class for file handling of rooms, simpler when separated like this i found
         {
             public static string roomsFile = "rooms.json";
-
             private static RoomFileHandling instance;
 
             public static RoomFileHandling Instance //this acts like the constructor for the singleton pattern, so only one instance of this class can exist at a time. 
@@ -312,7 +328,7 @@ namespace CET2007_assignment
                 return rooms;
             }
 
-            public void SortRoomsByID()
+            public void SortRoomsByID() //could have polymorphismed but not necessary
             {
                 //perform bubble sort on room list by roomID, then save to file
                 List<Room> roomList = ReadFromFile();
@@ -331,7 +347,7 @@ namespace CET2007_assignment
                 }
             }
 
-            public void SortRoomsByCapacity()
+            public void SortRoomsByCapacity() 
             {
                 //perform bubble sort on room list by capacity, then save to file
                 List<Room> roomList = ReadFromFile();
@@ -348,11 +364,6 @@ namespace CET2007_assignment
                     }
                 }
             }
-
-            public void SortRoomsByRoomType()
-            {
-                //sort by room type (alphabetically?) then save?
-            }
         }
 
         //class created for instancing bookings of the rooms by a staff member at a set time
@@ -364,7 +375,6 @@ namespace CET2007_assignment
             public DateTime startTime { get; set; }
             public DateTime endTime { get; set; }
             public int studentCount { get; set; }
-            private static string bookingRecords = "bookings.json";
 
             public Booking(Room room, TeachingSession sessionToSave)
             {
@@ -382,7 +392,6 @@ namespace CET2007_assignment
         public class BookingFileHandling : IFileStorage<Booking>
         {
             private string bookingRecords = "bookings.json";
-
             private static BookingFileHandling instance; //singleton design pattern also
 
             public static BookingFileHandling Instance //this acts like the constructor for the singleton pattern, so only one instance of this class can exist at a time. 
@@ -459,11 +468,7 @@ namespace CET2007_assignment
         public interface IFileStorage<T>
         {
             List<T> ReadFromFile();
-            //void SaveToFile(List<T> listToSave);
-            //void FindBookingById(int id);
-            //void AddBooking(Booking booking);
         }
-        
         
         public class Logger
         {
